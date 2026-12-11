@@ -873,3 +873,15 @@
     align-items: center;
     justify-content: center;
 }
+
+// Desktop: the floating Run box (.main__run-strategy-wrapper) sits in the same row as the
+// tab bar. Stop the bar short of it so no tab is ever hidden underneath; the remaining
+// tabs scroll horizontally inside the bar.
+.main--run-controls {
+    @include desktop-screen {
+        .dc-tabs__list {
+            max-width: calc(100% - 38rem);
+        }
+    }
+}
+

@@ -1,15 +1,53 @@
-name: Deploy to Vercel
+name: Check and deploy to Vercel
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch: {}
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install (exactly what the lockfile says)
+        run: npm ci --no-audit --no-fund
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Tests
+        run: npm test -- --ci
+
+      - name: Build
+        run: npm run build
+
+      # The code base still has ~120 old lint errors (mostly @ts-nocheck), so lint is
+      # reported but does not block a deploy yet. Make it blocking once they are cleaned up.
+      - name: Lint (report only)
+        continue-on-error: true
+        run: npm run lint
+
   deploy:
+    # Production deploy only happens after every check above has passed.
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

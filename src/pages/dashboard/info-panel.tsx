@@ -80,7 +80,9 @@ const InfoPanel = observer(() => {
     ) : (
         <Modal
             className='statistics__modal statistics__modal--mobile'
-            is_open={is_tour_open}
+            // Same as desktop: wait until the onboarding tour is finished or skipped,
+            // so two welcome pop-ups never stack on top of each other.
+            is_open={is_tour_open && !active_tour}
             toggleModal={handleClose}
             width={'440px'}
         >

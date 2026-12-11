@@ -498,20 +498,10 @@
         <script>
             (function () {
                 try {
-                    var set = window.matchMedia('(min-width: 901px)').matches ? 'desktop' : 'mobile';
-                    var key = 'bm_splash_last_' + set;
-                    var last = 0;
-                    try { last = parseInt(localStorage.getItem(key), 10) || 0; } catch (e) {}
-                    var n;
-                    do { n = 1 + Math.floor(Math.random() * 4); } while (n === last);
-                    try { localStorage.setItem(key, String(n)); } catch (e) {}
-
                     var st = document.createElement('style');
                     st.id = 'bm-bg-style';
                     st.textContent = ""+
                         '#bm-bg{position:fixed;inset:0;z-index:99990;pointer-events:none;background:#08080a center/cover no-repeat;transition:opacity .45s ease}' +
-                        '#bm-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease}' +
-                        '#bm-bg video.on{opacity:1}' +
                         '#bm-bg i{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.3) 0%,rgba(0,0,0,.62) 100%)}' +
                         'body.bm-has-video .chunk-loader{display:none!important}';
                     document.head.appendChild(st);
@@ -519,47 +509,6 @@
                     var bg = document.createElement('div');
                     bg.id = 'bm-bg';
                     bg.setAttribute('aria-hidden', 'true');
-                    bg.style.backgroundImage = 'url(/splash/' + set + '-' + n + '.jpg)';
-                    var v = document.createElement('video');
-                    v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
-                    v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-                    v.preload = 'none';
-                    var tries = 0, started2 = false;
-                    var tryPlay = function () {
-                        var pr2 = v.play();
-                        if (pr2 && pr2.catch) pr2.catch(function () {
-                            // Autoplay blocked or not ready yet: retry shortly, then on first touch/click.
-                            if (tries++ < 3) setTimeout(tryPlay, 800);
-                        });
-                    };
-                    var startVideo = function () {
-                        if (started2) return; started2 = true;
-                        v.preload = 'auto';
-                        v.src = '<%= assetPrefix %>/splash/' + set + '-' + n + '.mp4';
-                        tryPlay();
-                    };
-                    // Poster shows instantly; the video starts shortly after the page
-                    // begins loading (no longer waits for every resource to finish),
-                    // so it still never competes with the app's first scripts.
-                    var kick = function () { startVideo(); };
-                    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kick);
-                    else kick();
-                    window.addEventListener('load', startVideo); // safety net
-                    // If the download errors or stalls, reload the clip once or twice.
-                    var reloads = 0;
-                    var reloadVideo = function () {
-                        if (reloads++ >= 2 || v.className === 'on') return;
-                        v.src = '<%= assetPrefix %>/splash/' + set + '-' + n + '.mp4';
-                        v.load(); tryPlay();
-                    };
-                    v.addEventListener('error', function () { setTimeout(reloadVideo, 1000); });
-                    v.addEventListener('stalled', function () { setTimeout(reloadVideo, 4000); });
-                    // Some phones (Low Power Mode) only allow playback after a touch.
-                    ['touchstart', 'click'].forEach(function (ev) {
-                        document.addEventListener(ev, function () { if (v.paused && v.src) tryPlay(); }, { once: true, passive: true });
-                    });
-                    v.addEventListener('playing', function () { v.className = 'on'; });
-                    bg.appendChild(v);
                     bg.appendChild(document.createElement('i'));
                     bg.insertAdjacentHTML('beforeend', "<div id=\"boot-splash\"><div id=\"boot-particles\"></div><div class=\"stage\"><div class=\"spinner-wrap\"><div class=\"arc-1 arc-seg\"></div><div class=\"arc-2 arc-seg\"></div><canvas class=\"ticks\" id=\"boot-tickCanvas\" width=\"260\" height=\"260\"></canvas><div class=\"ring ring-1\"></div><div class=\"ring ring-2\"></div><div class=\"ring ring-3\"></div><div class=\"ring ring-4\"></div><div class=\"glow-core\"></div><img\n                            class=\"logo-center\"\n                            id=\"boot-logo\"\n                            alt=\"botmaster\"\n                            src=\"<%= assetPrefix %>/boot-splash-logo.png\"\n                        /></div><div class=\"label-wrap\"><div class=\"brand\">BOT<span>MASTER</span></div><div class=\"tagline\">Smart Automated Trading</div></div><div class=\"status-row\"><div class=\"dot\"></div><div class=\"dot\"></div><div class=\"dot\"></div><span class=\"bm-splash__msg\">CONNECTING TO MARKETS</span></div><div class=\"track\" aria-hidden=\"true\"></div></div></div>");
                     var msgEl = bg.querySelector('.bm-splash__msg');
@@ -597,7 +546,7 @@
 
                     // Remove the layer once no loading screen is on the page any more.
                     var gone = null, gone2 = null, started = false, done = false;
-                    var t0 = Date.now(), MIN_SHOW = 4000; // always show the splash at least this long
+                    var t0 = Date.now(), MIN_SHOW = 800; // avoid a flash on fast loads, but never hold the user up
                     function finish() {
                         if (done) return;
                         var left = MIN_SHOW - (Date.now() - t0);

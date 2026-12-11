@@ -46,6 +46,7 @@ const AppContent = observer(() => {
     const is_subscribed_to_msg_listener = React.useRef(false);
     const msg_listener = React.useRef(null);
     const { connectionStatus } = useApiBase();
+    const [is_boot_stuck, setIsBootStuck] = React.useState(false);
 
     // Initialize dev mode keyboard shortcuts
     useDevMode();
@@ -180,6 +181,17 @@ const AppContent = observer(() => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [is_api_initialized, client.loginid]);
 
+    // If Deriv can't be reached, the loader used to spin forever. After 20s show a clear
+    // message with a Retry button instead.
+    React.useEffect(() => {
+        if (!is_loading) {
+            setIsBootStuck(false);
+            return undefined;
+        }
+        const timer = setTimeout(() => setIsBootStuck(true), 20000);
+        return () => clearTimeout(timer);
+    }, [is_loading]);
+
     if (common?.error) return null;
 
     return (
@@ -190,7 +202,17 @@ const AppContent = observer(() => {
                 </Suspense>
             )}
             {is_loading ? (
-                <ChunkLoader message={localize('Initializing Deriv Bot account...')} />
+                <ChunkLoader
+                    message={localize('Connecting to Deriv...')}
+                    error={
+                        is_boot_stuck
+                            ? localize(
+                                  "Can't reach Deriv right now. Check your internet connection, then try again."
+                              )
+                            : undefined
+                    }
+                    onRetry={() => window.location.reload()}
+                />
             ) : (
                 <AuthLoadingWrapper>
                     <ThemeProvider theme={is_dark_mode_on ? 'dark' : 'light'}>

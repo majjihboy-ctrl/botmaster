@@ -1,3 +1,5 @@
+@use 'components/shared/styles/mixins' as *;
+
 .risk-disclaimer {
     &__trigger {
         position: fixed;
@@ -16,6 +18,14 @@
         color: #ffffff;
         box-shadow: 0 2px 8px rgb(0 0 0 / 24%);
         transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+        // Phones/tablets: the Run bar and drawer handle are fixed to the bottom of the
+        // screen, so sit above them instead of on top of the Run button.
+        @include mobile-or-tablet-screen {
+            bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+            width: 3.6rem;
+            height: 3.6rem;
+        }
 
         &:hover,
         &:focus-visible {
